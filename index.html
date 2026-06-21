@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Security Review — SysCheck | Maximum Security Mode</title>
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0e1a; --bg2:#0f1424; --panel:rgba(255,255,255,.04); --panel-b:rgba(255,255,255,.08);
+  --text:#e7ecf5; --dim:#94a3b8; --primary:#f97316; --navy:#1d4ed8; --cyan:#22d3ee;
+  --crit:#dc2626; --high:#ef4444; --med:#f59e0b; --low:#64748b; --ok:#16a34a;
+  --shadow:0 8px 32px rgba(0,0,0,.4);
+}
+[data-theme="light"]{
+  --bg:#eef2f9; --bg2:#e2e8f4; --panel:rgba(255,255,255,.75); --panel-b:rgba(15,23,42,.1);
+  --text:#0f172a; --dim:#475569; --shadow:0 8px 28px rgba(15,23,42,.12);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Prompt',sans-serif;background:
+  radial-gradient(1200px 600px at 80% -10%,rgba(249,115,22,.12),transparent),
+  radial-gradient(1000px 500px at -10% 20%,rgba(34,211,238,.1),transparent),var(--bg);
+  color:var(--text);min-height:100vh;line-height:1.6;transition:background .3s,color .3s}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 80px}
+.mono{font-family:'JetBrains Mono',monospace}
+.glass{background:var(--panel);border:1px solid var(--panel-b);border-radius:18px;
+  backdrop-filter:blur(14px);box-shadow:var(--shadow)}
+/* header */
+.hero{padding:30px 30px;margin-bottom:22px;position:relative;overflow:hidden}
+.hero h1{font-size:1.7rem;font-weight:800;letter-spacing:-.5px}
+.hero .sub{color:var(--dim);margin-top:6px;font-weight:300}
+.hero .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.tag{font-size:.78rem;padding:5px 12px;border-radius:99px;background:var(--panel-b);font-weight:500}
+.verdict{display:inline-flex;align-items:center;gap:8px;margin-top:18px;padding:10px 20px;border-radius:14px;
+  font-weight:700;font-size:1.05rem;background:rgba(220,38,38,.15);color:#fca5a5;border:1px solid rgba(220,38,38,.4)}
+.toggle{position:absolute;top:24px;right:24px;cursor:pointer;background:var(--panel-b);border:none;
+  color:var(--text);width:42px;height:42px;border-radius:12px;font-size:1.1rem}
+/* stat cards */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:22px}
+.stat{padding:18px 20px;text-align:center}
+.stat .n{font-size:2rem;font-weight:800;line-height:1}
+.stat .l{color:var(--dim);font-size:.82rem;margin-top:6px}
+/* gate table */
+.section-title{font-size:1.15rem;font-weight:700;margin:30px 4px 14px;display:flex;align-items:center;gap:10px}
+table{width:100%;border-collapse:collapse;overflow:hidden;border-radius:14px}
+.tbl-wrap{padding:6px;overflow-x:auto}
+th,td{padding:11px 14px;text-align:left;font-size:.9rem;border-bottom:1px solid var(--panel-b)}
+th{color:var(--dim);font-weight:600;font-size:.8rem;text-transform:uppercase;letter-spacing:.4px}
+tr:last-child td{border-bottom:none}
+.badge{font-size:.74rem;font-weight:700;padding:3px 10px;border-radius:8px;white-space:nowrap}
+.b-pass{background:rgba(22,163,74,.18);color:#4ade80}
+.b-fail{background:rgba(220,38,38,.18);color:#f87171}
+.b-cond{background:rgba(245,158,11,.18);color:#fbbf24}
+/* findings */
+.find{margin-bottom:16px;overflow:hidden}
+.find summary{padding:16px 20px;cursor:pointer;display:flex;align-items:center;gap:12px;list-style:none;font-weight:600}
+.find summary::-webkit-details-marker{display:none}
+.find summary::after{content:'▾';margin-left:auto;color:var(--dim);transition:transform .2s}
+.find[open] summary::after{transform:rotate(180deg)}
+.sev{font-size:.72rem;font-weight:800;padding:4px 10px;border-radius:8px;letter-spacing:.3px}
+.s-crit{background:var(--crit);color:#fff}.s-high{background:var(--high);color:#fff}
+.s-med{background:var(--med);color:#1a1205}.s-low{background:var(--low);color:#fff}
+.find .body{padding:0 20px 20px;border-top:1px solid var(--panel-b)}
+.kv{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.kv span{font-size:.76rem;padding:4px 10px;border-radius:8px;background:var(--panel-b);color:var(--dim)}
+.kv b{color:var(--text)}
+.body h4{margin:14px 0 6px;font-size:.92rem;color:var(--cyan)}
+.body p{font-size:.9rem;color:var(--text)}
+.code{position:relative;margin:10px 0;background:#0b1020;border:1px solid var(--panel-b);border-radius:12px}
+[data-theme="light"] .code{background:#0f172a}
+.code pre{padding:14px 16px;overflow-x:auto;color:#e2e8f0;font-family:'JetBrains Mono',monospace;font-size:.82rem;line-height:1.5}
+.copy{position:absolute;top:8px;right:8px;background:var(--panel-b);border:none;color:#cbd5e1;
+  padding:5px 11px;border-radius:8px;cursor:pointer;font-size:.74rem;font-family:'Prompt'}
+.copy:hover{background:var(--primary);color:#fff}
+.vuln{color:#fca5a5}.fix{color:#86efac}
+.note{font-size:.84rem;color:var(--dim);padding:12px 16px;border-left:3px solid var(--cyan);
+  background:var(--panel-b);border-radius:0 10px 10px 0;margin:14px 0}
+footer{text-align:center;color:var(--dim);font-size:.82rem;margin-top:40px}
+.foot-credit{font-weight:600;color:var(--primary)}
+.pill-strong{display:inline-block;padding:14px 18px;border-radius:14px;background:rgba(34,211,238,.1);
+  border:1px solid rgba(34,211,238,.3);margin:8px 0;font-size:.9rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="glass hero">
+    <button class="toggle" onclick="toggleTheme()" id="themeBtn" title="สลับธีม">🌙</button>
+    <h1>🛡️ Security Review — SysCheck</h1>
+    <div class="sub">Maximum Security Mode · Static Vulnerability Analysis · PHP 8 + MySQL/PDO</div>
+    <div class="meta">
+      <span class="tag mono">64 PHP files</span>
+      <span class="tag mono">~5,849 LOC</span>
+      <span class="tag">OWASP Top 10 · CWE Top 25 · ASVS · PDPA</span>
+      <span class="tag mono">2026-06-21</span>
+    </div>
+    <div class="verdict">⛔ Production Readiness: FAIL — มี High ที่ยังไม่แก้ + ด่าน XSS/Auth ไม่ผ่าน</div>
+  </header>
+
+  <div class="note">
+    <b>สรุปภาพรวม:</b> ฐานความปลอดภัย <b>แข็งแรงมาก</b> — PDO prepared statements ครบ 100% (ปิด emulation),
+    CSRF ทุก endpoint, RBAC server-side, session hardening (regenerate + fingerprint + idle/absolute timeout),
+    anti-abuse engine 3 ชั้น, upload validation, security headers ครบ ·
+    แต่ยังมี <b>4 High</b> ที่ต้องแก้ก่อน go-live (ไม่พบ Critical / SQLi / Auth-bypass)
+  </div>
+
+  <div class="stats">
+    <div class="glass stat"><div class="n" style="color:var(--low)">0</div><div class="l">🔘 Critical</div></div>
+    <div class="glass stat"><div class="n" style="color:var(--high)">4</div><div class="l">🔴 High</div></div>
+    <div class="glass stat"><div class="n" style="color:var(--med)">5</div><div class="l">🟠 Medium</div></div>
+    <div class="glass stat"><div class="n" style="color:var(--low)">4</div><div class="l">🟡 Low</div></div>
+  </div>
+
+  <div class="section-title">🚦 Security Gates (10 ด่าน)</div>
+  <div class="glass tbl-wrap">
+    <table>
+      <thead><tr><th>Gate</th><th>สถานะ</th><th>หมายเหตุ</th></tr></thead>
+      <tbody>
+        <tr><td>Authentication</td><td><span class="badge b-fail">FAIL</span></td><td>bcrypt+lockout+fingerprint ดีมาก แต่ seed default creds (H3)</td></tr>
+        <tr><td>Session</td><td><span class="badge b-pass">PASS</span></td><td>regenerate, HttpOnly+SameSite, idle 30m/absolute 12h</td></tr>
+        <tr><td>Authorization (RBAC/IDOR)</td><td><span class="badge b-pass">PASS*</span></td><td>require_cap() ทุก API, ownership scope · *export.php ขาด cap (M1)</td></tr>
+        <tr><td>CSRF</td><td><span class="badge b-pass">PASS</span></td><td>csrf_check() ทุก state-change + login/profile form check</td></tr>
+        <tr><td>Injection (SQL)</td><td><span class="badge b-pass">PASS</span></td><td>PDO prepared 100%, emulate=false, allowlist enum/sort</td></tr>
+        <tr><td>XSS / Output Encoding</td><td><span class="badge b-fail">FAIL</span></td><td>e() ครบ แต่ inline json_encode ไม่มี JSON_HEX_TAG (H1)</td></tr>
+        <tr><td>File Upload</td><td><span class="badge b-pass">PASS</span></td><td>whitelist MIME+ext, ชื่อสุ่ม, ≤5MB, engine off</td></tr>
+        <tr><td>Secrets / Config</td><td><span class="badge b-cond">CONDITIONAL</span></td><td>APP_KEY guard+UI mask ดี แต่ secrets plaintext ใน DB (M4)</td></tr>
+        <tr><td>Logging / Monitoring</td><td><span class="badge b-pass">PASS</span></td><td>audit ทุก action, login_attempts, anomaly auto-lock + alert</td></tr>
+        <tr><td>Deployment</td><td><span class="badge b-cond">CONDITIONAL</span></td><td>.htaccess ดี แต่มี preview-router (H4) + install.php ใน webroot</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section-title">🔍 Findings รายข้อ</div>
+
+  <!-- H1 -->
+  <details class="glass find" open>
+    <summary><span class="sev s-high">HIGH</span> H1 — Stored XSS ผ่าน json_encode ใน inline &lt;script&gt;</summary>
+    <div class="body">
+      <div class="kv"><span>CWE: <b>79</b></span><span>OWASP: <b>A03</b></span><span>Confidence: <b>HIGH</b></span><span>ไฟล์: <b>~20 (devices/events/project/pm…)</b></span></div>
+      <p>ข้อมูล DB ฝังลง JS ด้วย <span class="mono">json_encode()</span> ปกติ ซึ่งไม่หนี <span class="mono">&lt; &gt; /</span> → ค่าที่มี <span class="mono">&lt;/script&gt;</span> หลุด context ได้ ฟิลด์ <b>ชื่องานในโปรเจกต์</b> แก้ได้ด้วยสิทธิ์ <b>it_staff</b> = stored XSS แบบ low-privilege · CSP มี <span class="mono">'unsafe-inline'</span> จึงไม่ช่วยกัน</p>
+      <h4>โค้ดเสี่ยง</h4>
+      <div class="code"><button class="copy" onclick="cp(this)">คัดลอก</button><pre class="vuln">// devices.php:65 / project.php:69 ฯลฯ
+echo 'const TASKS='.json_encode($tasks, JSON_UNESCAPED_UNICODE).';';
+// title = </script><script>...</script>  → หลุด context</pre></div>
+      <h4>วิธีแก้</h4>
+      <div class="code"><button class="copy" onclick="cp(this)">คัดลอก</button><pre class="fix">function js_json($v): string {
+    return (string) json_encode($v,
+        JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+}
+// แทนทุกจุด: echo 'const TASKS='.js_json($tasks).';';</pre></div>
+      <div class="note"><b>Retest:</b> task title = <span class="mono">&lt;/script&gt;&lt;img src=x onerror=alert(1)&gt;</span> เปิด project.php ต้องไม่ alert</div>
+    </div>
+  </details>
+
+  <!-- H2 -->
+  <details class="glass find">
+    <summary><span class="sev s-high">HIGH</span> H2 — CSV / Excel Formula Injection ใน export</summary>
+    <div class="body">
+      <div class="kv"><span>CWE: <b>1236</b></span><span>OWASP: <b>A03</b></span><span>Confidence: <b>HIGH</b></span><span>ไฟล์: <b>api/export.php, api/cctv_export.php</b></span></div>
+      <p>ค่าจาก DB (ชื่ออุปกรณ์, detail, reporter, remark, vendor) เขียนลง CSV ด้วย <span class="mono">fputcsv()</span> ตรง ๆ ถ้าขึ้นต้นด้วย <span class="mono">= + - @</span> tab/CR → Excel ตีความเป็นสูตร · spec มี <span class="mono">safe_csv_cell()</span> แต่ยังไม่ถูกเรียกใช้</p>
+      <h4>วิธีแก้</h4>
+      <div class="code"><button class="copy" onclick="cp(this)">คัดลอก</button><pre class="fix">function safe_csv_cell($v): string {
+    $v = (string)$v;
+    return preg_match('/^[=+\-@\t\r]/', $v) ? "'".$v : $v;
+}
+// ใช้กับทุกค่า text ก่อน fputcsv() และก่อน $s->write() ใน XLSX</pre></div>
+      <div class="note"><b>Retest:</b> ชื่ออุปกรณ์ = <span class="mono">=cmd|'/c calc'!A1</span> → export → cell ต้องขึ้นต้นด้วย <span class="mono">'</span></div>
+    </div>
+  </details>
+
+  <!-- H3 -->
+  <details class="glass find">
+    <summary><span class="sev s-high">HIGH</span> H3 — Default / Shared Credentials ใน seed.sql</summary>
+    <div class="body">
+      <div class="kv"><span>CWE: <b>798 / 1392</b></span><span>OWASP: <b>A07</b></span><span>Confidence: <b>HIGH</b></span><span>ไฟล์: <b>database/seed.sql:15-17</b></span></div>
+      <p>บัญชี <span class="mono">admin / manager / it</span> seed ด้วย hash ของ <span class="mono">admin123</span> เดียวกัน · install.php ตั้งรหัสได้เฉพาะ admin และเฉพาะเมื่อกรอก → manager/it ยังเป็น admin123 เสมอ</p>
+      <h4>วิธีแก้</h4>
+      <p>บังคับตั้งรหัส <b>ทุกบัญชี</b> ตอน install · เพิ่ม flag <span class="mono">must_change_password=1</span> บังคับเปลี่ยนครั้งแรก · ลบ/ปิดบัญชี demo บน production</p>
+      <div class="note"><b>Retest:</b> login ทุกบัญชีด้วย admin123 หลังติดตั้ง → ต้องล้มเหลว/บังคับเปลี่ยน</div>
+    </div>
+  </details>
+
+  <!-- H4 -->
+  <details class="glass find">
+    <summary><span class="sev s-high">HIGH</span> H4 — .php-preview-router.php: LFI/RCE + ตัวกรอง traversal บกพร่อง</summary>
+    <div class="body">
+      <div class="kv"><span>CWE: <b>98 / 22</b></span><span>OWASP: <b>A05</b></span><span>Confidence: <b>MEDIUM</b></span><span>กันด้วย .htaccess</span></div>
+      <p>ไฟล์ dev tool <span class="mono">include()</span> ตาม path จาก URL กรองด้วย <span class="mono">str_replace('..','')</span> ที่ bypass ได้ (<span class="mono">....//</span>) → LFI/RCE · ปัจจุบันบล็อกด้วย root .htaccess แต่ถ้า AllowOverride off/nginx จะกลับมาอันตราย</p>
+      <h4>วิธีแก้</h4>
+      <p><b>ลบไฟล์นี้ออกจาก production</b> (เป็น dev tool) · ถ้าต้องเก็บ: ไว้นอก web root + allowlist + <span class="mono">realpath()</span> ตรวจ prefix</p>
+      <div class="note"><b>Retest:</b> ขอ /.php-preview-router.php → ต้องได้ 403/404 และไฟล์ต้องไม่อยู่บน production</div>
+    </div>
+  </details>
+
+  <!-- Medium -->
+  <details class="glass find">
+    <summary><span class="sev s-med">MEDIUM</span> M1 — export.php ไม่มี capability check + ไม่มี rate limit</summary>
+    <div class="body"><div class="kv"><span>CWE: <b>285 / 770</b></span><span>api/export.php</span></div>
+      <p><span class="mono">require_login()</span> อย่างเดียว → viewer export ทั้งหมดได้ + ยิงซ้ำทำ bulk/DoS · เพิ่ม <span class="mono">require_cap('view')</span> + <span class="mono">rate_limit('export')</span> + จำกัดช่วง/ขนาด</p></div>
+  </details>
+  <details class="glass find">
+    <summary><span class="sev s-med">MEDIUM</span> M2 — profile.php เปลี่ยนรหัสตัวเองไม่มี password policy</summary>
+    <div class="body"><div class="kv"><span>CWE: <b>521</b></span><span>profile.php</span></div>
+      <p>crud.php บังคับ ≥8 แต่ self-service ตั้งรหัสสั้นได้ · ใช้ policy เดียวกัน (≥8 + common-password check); มี cur_pass re-auth แล้ว (ดี)</p></div>
+  </details>
+  <details class="glass find">
+    <summary><span class="sev s-med">MEDIUM</span> M3 — เข้ารหัสรหัสผ่านอุปกรณ์ AES-CBC แบบไม่ authenticate</summary>
+    <div class="body"><div class="kv"><span>CWE: <b>327 / 353</b></span><span>includes/functions.php</span></div>
+      <p>CBC ล้วน ไม่มี HMAC/AEAD → เสี่ยง padding-oracle/บิตฟลิป · เปลี่ยนเป็น <span class="mono">sodium_crypto_secretbox</span> หรือ AES-256-GCM; จำกัดสิทธิ์ดูรหัสเป็น admin</p></div>
+  </details>
+  <details class="glass find">
+    <summary><span class="sev s-med">MEDIUM</span> M4 — secrets (API/LINE/Telegram/SMTP) เก็บ plaintext ใน DB</summary>
+    <div class="body"><div class="kv"><span>CWE: <b>312</b></span><span>settings table</span></div>
+      <p>UI mask ถูกต้องแล้ว แต่ token เก็บ plaintext → DB/backup รั่ว = หลุดทั้งหมด · เข้ารหัส AEAD ก่อนเก็บ หรือย้ายไป config.local.php/ENV + rotate ได้</p></div>
+  </details>
+  <details class="glass find">
+    <summary><span class="sev s-med">MEDIUM</span> M5 — login_fail_count() fail-open เมื่อ DB error</summary>
+    <div class="body"><div class="kv"><span>CWE: <b>636</b></span><span>includes/auth.php:21</span></div>
+      <p>query ล้ม → คืน 0 → ข้ามด่าน lockout · ควร fail-closed (หน่วง/ปฏิเสธ) เหมือน sec_rate_guard (L1)</p></div>
+  </details>
+
+  <!-- Low -->
+  <details class="glass find">
+    <summary><span class="sev s-low">LOW</span> L1–L4 — ข้อสังเกตเสริม (defense-in-depth)</summary>
+    <div class="body" style="padding-top:14px">
+      <p><b>L1 (CWE-307):</b> lockout นับ ip OR username → ยิงรหัสผิดใส่ username เหยื่อให้ถูกล็อกได้ (account-lockout DoS) · ใช้ progressive delay</p>
+      <p><b>L2 (CWE-16):</b> ลบ install.php หลังติดตั้ง + ยืนยัน AllowOverride All (มี re-install guard แล้ว)</p>
+      <p><b>L3 (CWE-1188):</b> default config DB_USER=root/APP_KEY ใน repo — ใช้ DB user least-privilege บน production (มี APP_KEY guard แล้ว)</p>
+      <p><b>L4:</b> ลด CSP <span class="mono">'unsafe-inline'</span> (ใช้ nonce) + เพิ่ม SRI ให้สคริปต์ CDN เสริมการกัน XSS</p>
+    </div>
+  </details>
+
+  <div class="section-title">✅ Final Decision &amp; ลำดับการแก้</div>
+  <div class="glass" style="padding:22px 24px">
+    <div class="pill-strong">ปิด <b>H1–H4</b> → ยกระดับ Gate XSS/Auth เป็น PASS → ระบบขยับเป็น <b>CONDITIONAL PASS</b></div>
+    <ol style="margin:14px 0 0 20px;font-size:.92rem">
+      <li><b>H1</b> — ใช้ <span class="mono">js_json()</span> (JSON_HEX_TAG) แทน json_encode ทุกจุดใน &lt;script&gt;</li>
+      <li><b>H3</b> — บังคับตั้งรหัสทุกบัญชีตอน install + must_change_password</li>
+      <li><b>H2</b> — ใส่ <span class="mono">safe_csv_cell()</span> ใน export ทั้งหมด</li>
+      <li><b>H4</b> — ลบ <span class="mono">.php-preview-router.php</span> ออกจาก production</li>
+      <li>ตามด้วย M1–M5 แล้วทำ dynamic retest</li>
+    </ol>
+  </div>
+
+  <footer>
+    รายงานนี้เป็นผลจาก static analysis — แนะนำ dynamic retest ก่อน go-live<br>
+    <span class="foot-credit">AI Pairoj — BUGpairoj Group</span> · BUGpairoj Static Vulnerability Detector (Maximum Security Mode)
+  </footer>
+</div>
+
+<script>
+function toggleTheme(){
+  const h=document.documentElement, t=h.getAttribute('data-theme')==='dark'?'light':'dark';
+  h.setAttribute('data-theme',t); document.getElementById('themeBtn').textContent=t==='dark'?'🌙':'☀️';
+}
+function cp(btn){
+  const code=btn.parentElement.querySelector('pre').innerText;
+  navigator.clipboard.writeText(code).then(()=>{const o=btn.textContent;btn.textContent='✓ คัดลอกแล้ว';setTimeout(()=>btn.textContent=o,1500);});
+}
+</script>
+</body>
+</html>
